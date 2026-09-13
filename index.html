@@ -3410,15 +3410,20 @@
 
     if(currentCaixa === 'manutencao'){
       anos.forEach(ano => {
-        const totalAno = minhas.filter(e => (e.data || '').slice(0,4) === ano).reduce((s,e) => s + e.valor, 0);
+        const entradasDoAno = minhas.filter(e => (e.data || '').slice(0,4) === ano).sort((a,b) => a.data < b.data ? -1 : (a.data > b.data ? 1 : 0));
+        const totalAno = entradasDoAno.reduce((s,e) => s + e.valor, 0);
         const meta = ano === '2026' ? 100 : 120;
         const pct = meta > 0 ? Math.min(100, (totalAno / meta) * 100) : 0;
+        const linhas = entradasDoAno.map(e => `
+          <div class="ficha-readonly-row"><div class="k">${fmtDateISO(e.data)}</div><div class="v">${fmtBRL(e.valor)}</div></div>
+        `).join('');
         html += `
           <h4>${ano}</h4>
-          <div class="progress-block" style="margin-bottom:16px;">
+          <div class="progress-block" style="margin-bottom:12px;">
             <div class="progress-label"><span>Contribución del año</span><b>${fmtBRL(totalAno)} / ${fmtBRL(meta)}</b></div>
             <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%;"></div></div>
-          </div>`;
+          </div>
+          <div style="margin-bottom:16px;">${linhas}</div>`;
       });
     } else {
       anos.forEach(ano => {
