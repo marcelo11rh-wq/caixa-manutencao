@@ -2725,10 +2725,16 @@
       if(chartMensalInstance) chartMensalInstance.destroy();
       const corVerde = '#1B4332';
 
+      const maxMensal = Math.max(1, ...dadosMensal);
       chartMensalInstance = new Chart(document.getElementById('chartMensal'), {
         type: 'bar',
         data: { labels: MESES_CURTOS, datasets: [{ label: 'Miembros', data: dadosMensal, backgroundColor: corVerde, borderRadius: 4, maxBarThickness: 42 }] },
-        options: { responsive:true, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1 } } } },
+        options: {
+          responsive:true,
+          layout: { padding: { top: 24 } },
+          plugins:{ legend:{ display:false } },
+          scales:{ y:{ beginAtZero:true, suggestedMax: maxMensal + 2, ticks:{ stepSize:1 } } }
+        },
         plugins: [valorLabelPlugin]
       });
     }
