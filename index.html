@@ -752,9 +752,7 @@
     <div id="membroLookupResult"></div>
   </div>
 
-  <div class="top-actions" id="topActionsAdmin" style="display:none;">
-    <button class="reset-link" id="resetBtn" type="button">limpiar todos los registros de esta caja</button>
-  </div>
+  <div class="top-actions" id="topActionsAdmin" style="display:none;"></div>
 
   <div id="adminFormBlock" style="display:none;">
     <div class="tabs">
@@ -2233,18 +2231,6 @@
       delete privadoCache[id];
     } catch(err){ showTransientError('No se pudo eliminar este registro.'); }
   }
-
-  document.getElementById('resetBtn').addEventListener('click', async () => {
-    if(currentRole !== 'admin' || entries.length === 0) return;
-    if(!confirm(`Esto eliminará TODOS los registros de ${getCaixaLabel(currentCaixa)} para TODOS los que usan este sitio. ¿Desea continuar?`)) return;
-    try{
-      const batch = db.batch();
-      const snapshot = await movCollection().get();
-      snapshot.forEach(doc => batch.delete(doc.ref));
-      await batch.commit();
-      privadoCache = {};
-    } catch(err){ showTransientError('No se pudieron limpiar los registros.'); }
-  });
 
   document.getElementById('searchInput').addEventListener('input', (e) => { searchTerm = e.target.value.trim().toLowerCase(); render(); });
   monthFilter.addEventListener('change', () => render());
