@@ -265,6 +265,19 @@
   .caixa-titulo{ font-family:'Fraunces', serif; font-size: 21px; color: var(--ledger-green-dark);
     margin: 4px 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--kraft-dark); }
 
+  .cuenta-bancaria-card{ background: #FFF3D6; border: 1.5px solid var(--gold); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 18px; }
+  .cuenta-bancaria-title{ font-family:'Fraunces', serif; font-size: 13.5px; color: #5A4413; font-weight:600;
+    margin-bottom: 10px; }
+  .cuenta-bancaria-row{ display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding: 7px 0; border-top: 1px solid rgba(184,134,11,0.25); }
+  .cuenta-bancaria-row:first-of-type{ border-top:none; }
+  .cuenta-bancaria-label{ font-size: 10px; text-transform:uppercase; letter-spacing:.05em; color: #8A6D00; font-weight:600; }
+  .cuenta-bancaria-valor{ font-size: 13.5px; color: var(--ink); font-family:'IBM Plex Mono', monospace; margin-top:2px; }
+  .cuenta-bancaria-copy{ flex:none; font-size: 11px; padding: 6px 12px; border-radius:999px; border: 1.5px solid var(--gold);
+    background: var(--paper); color: #5A4413; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .cuenta-bancaria-copy:hover{ background: var(--gold); color: var(--paper); }
+
   .reservas-resumo{ display:flex; flex-direction:column; gap:8px; margin-bottom: 18px; }
   .reservas-resumo-title{ font-family:'Fraunces', serif; font-size: 13px; text-transform:uppercase; letter-spacing:.05em; color: var(--ledger-green-dark); margin-bottom: 2px; }
   .reserva-card{ background: var(--paper); border: 1px solid var(--kraft-dark); border-left: 4px solid var(--gold);
@@ -674,6 +687,22 @@
 
   <h2 id="caixaTitulo" class="caixa-titulo"></h2>
 
+  <div class="cuenta-bancaria-card" id="cuentaBancariaInfo" style="display:none;">
+    <div class="cuenta-bancaria-title">Cuenta Lumisial Isérables para depósito de la Alquiler</div>
+    <div class="cuenta-bancaria-row">
+      <div><div class="cuenta-bancaria-label">Nombre</div><div class="cuenta-bancaria-valor">Igreja Gnóstica Cristiana</div></div>
+      <button type="button" class="cuenta-bancaria-copy" data-valor="Igreja Gnóstica Cristiana">📋 Copiar</button>
+    </div>
+    <div class="cuenta-bancaria-row">
+      <div><div class="cuenta-bancaria-label">IBAN</div><div class="cuenta-bancaria-valor">CH60 0900 0000 1667 6602 5</div></div>
+      <button type="button" class="cuenta-bancaria-copy" data-valor="CH60 0900 0000 1667 6602 5">📋 Copiar</button>
+    </div>
+    <div class="cuenta-bancaria-row">
+      <div><div class="cuenta-bancaria-label">Dirección</div><div class="cuenta-bancaria-valor">Altstetterstrasse 110, 8048 Zürich</div></div>
+      <button type="button" class="cuenta-bancaria-copy" data-valor="Altstetterstrasse 110, 8048 Zürich">📋 Copiar</button>
+    </div>
+  </div>
+
   <div id="projetoDetailHeader" style="display:none;"></div>
 
   <div class="meta-banner" id="metaBanner" style="display:none;"></div>
@@ -910,6 +939,16 @@
   const progressValorFill = document.getElementById('progressValorFill');
   const subfundoDetailHeader = document.getElementById('subfundoDetailHeader');
   const caixaTitulo = document.getElementById('caixaTitulo');
+  const cuentaBancariaInfo = document.getElementById('cuentaBancariaInfo');
+  cuentaBancariaInfo.querySelectorAll('.cuenta-bancaria-copy').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(btn.dataset.valor).then(() => {
+        const original = btn.textContent;
+        btn.textContent = '✓ Copiado';
+        setTimeout(() => { btn.textContent = original; }, 1500);
+      }).catch(() => {});
+    });
+  });
   const reservasResumo = document.getElementById('reservasResumo');
   const tabGroupProjetos = document.getElementById('tabGroupProjetos');
   const projetosListArea = document.getElementById('projetosListArea');
@@ -1098,6 +1137,7 @@
     caixaContentArea.style.display = 'block';
     summaryBar.style.display = 'block';
     caixaTitulo.textContent = getCaixaLabel(caixa);
+    cuentaBancariaInfo.style.display = (caixa === 'aluguel_geral') ? 'block' : 'none';
     if(isProjeto(caixa)){
       const p = projetosCache.find(pr => pr.id === projetoIdDe(caixa));
       const fechado = p && p.status === 'fechado';
@@ -3381,27 +3421,42 @@
     let html = `<div class="report">
       <div class="report-title">Mi Historial — Miembro Nº ${escapeHtml(numero)}</div>
       <div class="report-subtitle">${getCaixaLabel(currentCaixa)} · contribución de referencia</div>`;
-    anos.forEach(ano => {
-      const valores = new Array(12).fill(0);
-      minhas.filter(e => (e.data || '').slice(0,4) === ano).forEach(e => {
-        const mes = parseInt((e.data || '').slice(5,7), 10) - 1;
-        if(mes >= 0 && mes < 12) valores[mes] += e.valor;
+
+    if(currentCaixa === 'manutencao'){
+      anos.forEach(ano => {
+        const totalAno = minhas.filter(e => (e.data || '').slice(0,4) === ano).reduce((s,e) => s + e.valor, 0);
+        const meta = ano === '2026' ? 100 : 120;
+        const pct = meta > 0 ? Math.min(100, (totalAno / meta) * 100) : 0;
+        html += `
+          <h4>${ano}</h4>
+          <div class="progress-block" style="margin-bottom:16px;">
+            <div class="progress-label"><span>Contribución del año</span><b>${fmtBRL(totalAno)} / ${fmtBRL(meta)}</b></div>
+            <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%;"></div></div>
+          </div>`;
       });
-      const totalAno = valores.reduce((s,v) => s+v, 0);
-      const headCols = MESES.map(m => `<th>${m.slice(0,3)}</th>`).join('');
-      const cells = valores.map(v => v > 0
-        ? `<td class="controle-check" title="${fmtBRL(v)}">✓</td>`
-        : `<td class="controle-miss">—</td>`
-      ).join('');
-      html += `
-        <h4>${ano}</h4>
-        <div class="controle-wrap">
-          <table class="controle-table">
-            <thead><tr>${headCols}<th>Total</th></tr></thead>
-            <tbody><tr>${cells}<td class="controle-total">${fmtBRL(totalAno)}</td></tr></tbody>
-          </table>
-        </div>`;
-    });
+    } else {
+      anos.forEach(ano => {
+        const valores = new Array(12).fill(0);
+        minhas.filter(e => (e.data || '').slice(0,4) === ano).forEach(e => {
+          const mes = parseInt((e.data || '').slice(5,7), 10) - 1;
+          if(mes >= 0 && mes < 12) valores[mes] += e.valor;
+        });
+        const totalAno = valores.reduce((s,v) => s+v, 0);
+        const headCols = MESES.map(m => `<th>${m.slice(0,3)}</th>`).join('');
+        const cells = valores.map(v => v > 0
+          ? `<td class="controle-check" title="${fmtBRL(v)}">✓</td>`
+          : `<td class="controle-miss">—</td>`
+        ).join('');
+        html += `
+          <h4>${ano}</h4>
+          <div class="controle-wrap">
+            <table class="controle-table">
+              <thead><tr>${headCols}<th>Total</th></tr></thead>
+              <tbody><tr>${cells}<td class="controle-total">${fmtBRL(totalAno)}</td></tr></tbody>
+            </table>
+          </div>`;
+      });
+    }
     html += `</div>`;
     return html;
   }
