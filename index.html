@@ -737,6 +737,7 @@
     <button class="report-btn" id="btnGerenciarMembros" type="button" style="display:none;">👥 Gestionar Miembros</button>
     <button class="report-btn" id="btnImprimirComprobantes" type="button" style="display:none;">🧾 Imprimir Comprobantes</button>
     <button class="report-btn" id="btnRecibosMembro" type="button" style="display:none;">📑 Recibos de un miembro</button>
+    <button class="report-btn" id="btnHistorialMembroAdmin" type="button" style="display:none;">📊 Historial de un miembro</button>
     <button class="report-btn" id="btnGraficoParticipacion" type="button" style="display:none;">📊 Gráfico de Participación</button>
   </div>
 
@@ -1000,6 +1001,7 @@
   const btnGerenciarMembros = document.getElementById('btnGerenciarMembros');
   const btnImprimirComprobantes = document.getElementById('btnImprimirComprobantes');
   const btnRecibosMembro = document.getElementById('btnRecibosMembro');
+  const btnHistorialMembroAdmin = document.getElementById('btnHistorialMembroAdmin');
   const btnGraficoParticipacion = document.getElementById('btnGraficoParticipacion');
   const membroLookupBlock = document.getElementById('membroLookupBlock');
   const membroNumeroInput = document.getElementById('membroNumeroInput');
@@ -1187,6 +1189,7 @@
     btnGerenciarMembros.style.display = (currentRole === 'admin' && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? '' : 'none';
     btnImprimirComprobantes.style.display = (currentRole === 'admin') ? '' : 'none';
     btnRecibosMembro.style.display = (currentRole === 'admin' && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? '' : 'none';
+    btnHistorialMembroAdmin.style.display = (currentRole === 'admin' && currentCaixa === 'manutencao') ? '' : 'none';
     btnGraficoParticipacion.style.display = (currentRole === 'admin' && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? '' : 'none';
     membroLookupBlock.style.display = (currentRole === 'membro' && canSeeNames && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? 'block' : 'none';
     entries = []; privadoCache = {};
@@ -1791,6 +1794,7 @@
     btnGerenciarMembros.style.display = (isAdmin && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? '' : 'none';
     btnImprimirComprobantes.style.display = isAdmin ? '' : 'none';
     btnRecibosMembro.style.display = (isAdmin && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? '' : 'none';
+    btnHistorialMembroAdmin.style.display = (isAdmin && currentCaixa === 'manutencao') ? '' : 'none';
     btnGraficoParticipacion.style.display = (isAdmin && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? '' : 'none';
     membroLookupBlock.style.display = (!isAdmin && canSeeNames && (currentCaixa === 'manutencao' || currentCaixa === 'aluguel_geral')) ? 'block' : 'none';
     btnDesbloquearNombres.style.display = (!isAdmin && !canSeeNames) ? '' : 'none';
@@ -2747,6 +2751,63 @@
     });
   }
   btnGraficoParticipacion.addEventListener('click', abrirGraficoParticipacion);
+
+  function abrirHistorialMembroAdmin(){
+    const backdropBusca = document.createElement('div'); backdropBusca.className = 'modal-backdrop';
+    const modalBusca = document.createElement('div'); modalBusca.className = 'edit-modal';
+    modalBusca.innerHTML = `
+      <h3>Historial de un miembro</h3>
+      <div class="field">
+        <label>Nombre o número</label>
+        <input type="text" id="buscaHistorialInput" placeholder="Empiece a escribir..." list="nomesMiembrosOficiais" autocomplete="off">
+      </div>
+      <div class="form-error" id="buscaHistorialError"></div>
+      <div class="edit-modal-actions">
+        <button type="button" class="btn-cancelar" id="btnCancelarBuscaHistorial">Cancelar</button>
+        <button type="button" class="btn-salvar" id="btnBuscarHistorial">Buscar</button>
+      </div>
+    `;
+    backdropBusca.appendChild(modalBusca);
+    backdropBusca.addEventListener('click', (e) => { if(e.target === backdropBusca) backdropBusca.remove(); });
+    document.body.appendChild(backdropBusca);
+    const inputBusca = modalBusca.querySelector('#buscaHistorialInput');
+    inputBusca.focus();
+
+    function executarBusca(){
+      const consulta = inputBusca.value.trim();
+      const errorEl = modalBusca.querySelector('#buscaHistorialError');
+      if(!consulta){ errorEl.textContent = 'Escriba un nombre o número.'; return; }
+      let numero = consulta;
+      if(!/^\d+$/.test(consulta)){
+        const encontrado = membrosNumerados.find(m => (m.nome||'').trim().toLowerCase() === consulta.toLowerCase());
+        if(!encontrado){ errorEl.textContent = `No se encontró ningún miembro registrado con el nombre "${consulta}".`; return; }
+        numero = String(encontrado.numero);
+      }
+      backdropBusca.remove();
+      mostrarHistorialMembroAdmin(numero);
+    }
+    modalBusca.querySelector('#btnBuscarHistorial').addEventListener('click', executarBusca);
+    inputBusca.addEventListener('keydown', (e) => { if(e.key === 'Enter') executarBusca(); });
+    modalBusca.querySelector('#btnCancelarBuscaHistorial').addEventListener('click', () => backdropBusca.remove());
+  }
+
+  function mostrarHistorialMembroAdmin(numero){
+    const backdrop = document.createElement('div'); backdrop.className = 'modal-backdrop';
+    const modal = document.createElement('div'); modal.className = 'report-modal';
+    const header = document.createElement('div'); header.className = 'report-modal-header';
+    const titleEl = document.createElement('div'); titleEl.className = 'report-modal-header-title';
+    titleEl.textContent = 'Historial de un miembro';
+    header.appendChild(titleEl);
+    const body = document.createElement('div'); body.className = 'report-modal-body';
+    body.innerHTML = buildMeuHistoricoHtml(numero);
+    modal.appendChild(header); modal.appendChild(body);
+    const closeBtn = document.createElement('button'); closeBtn.className = 'modal-close'; closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => backdrop.remove());
+    backdrop.addEventListener('click', (e) => { if(e.target === backdrop) backdrop.remove(); });
+    backdrop.appendChild(modal); backdrop.appendChild(closeBtn);
+    document.body.appendChild(backdrop);
+  }
+  btnHistorialMembroAdmin.addEventListener('click', abrirHistorialMembroAdmin);
 
   function abrirRecibosMembro(){
     const backdropBusca = document.createElement('div'); backdropBusca.className = 'modal-backdrop';
